@@ -18,13 +18,22 @@ import { clearHistory, deleteScan, saveScan, watchHistory, type HistoryEntry } f
 import { explainError } from './lib/format';
 import { SAMPLES } from './lib/samples';
 import { StatusBar } from './components/StatusBar';
-import { HowItWorks, Pipeline, PrivacyPanel, VerdictCard } from './components/Results';
+import { HowItWorks, Pipeline, PrivacyPanel, VerdictCard, VerdictSkeleton } from './components/Results';
 import { HistoryPanel } from './components/History';
+import { StatsPanel, type StatEntry } from './components/Stats';
 import { IconArrowRight, IconImage } from './components/Icons';
 
 const MAX_CHARS = 20000;
 const POLICY_KEY = 'ghostsignal.policy';
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
+
+function statOf(r: ScanResult): StatEntry {
+  return {
+    verdict: r.finalRedacted.verdict,
+    sentChars: r.sentToCloud.reduce((n, s) => n + s.length, 0),
+    withheld: r.redaction.items.length,
+  };
+}
 
 function loadPolicy(): CloudPolicy {
   try {
@@ -62,6 +71,7 @@ export default function App() {
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [historyReady, setHistoryReady] = useState(false);
   const [historyFailed, setHistoryFailed] = useState(false);
+  const [session, setSession] = useState<StatEntry[]>([]);
 
   const [text, setText] = useState('');
   const [steps, setSteps] = useState<Step[] | null>(null);
@@ -148,6 +158,7 @@ export default function App() {
     try {
       const r = await runScan(input, { cfg, policy, online, onStep });
       setResult(r);
+      setSession((s) => [...s, statOf(r)]);
       if (user) setScanId(saveScan(user.uid, r));
     } catch (e) {
       setError(explainError(e));
@@ -169,6 +180,7 @@ export default function App() {
     try {
       const r = await runSecondOpinion(result, { cfg, policy, online, onStep });
       setResult(r);
+      setSession((s) => [...s.slice(0, -1), statOf(r)]);
       if (user) setScanId(saveScan(user.uid, r, scanId ?? undefined));
     } catch (e) {
       setError(explainError(e));
@@ -234,6 +246,10 @@ export default function App() {
   };
 
   const busy = running || reading;
+  const empty = !text.trim();
+  const hint = reading ? 'Reading the screenshot…' : empty ? 'Paste a message or pick an example to check it' : null;
+  const historyOk = historyReady && !historyFailed && !authFailed;
+  const stats = historyOk ? history : session;
 
   return (
     <div className="app">
@@ -316,13 +332,27 @@ export default function App() {
                     if (f) onImage(f);
                   }}
                 />
-                <span className="count tabular">
-                  {text.length.toLocaleString()} / {MAX_CHARS.toLocaleString()}
-                </span>
-                <span className="kbd-hint" aria-hidden="true">
-                  <kbd>Ctrl</kbd> <kbd>Enter</kbd>
-                </span>
-                <button type="button" className="btn primary" onClick={scan} disabled={busy || !text.trim()}>
+                {hint ? (
+                  <span id="check-hint" className="check-hint">
+                    {hint}
+                  </span>
+                ) : (
+                  <>
+                    <span className="count tabular">
+                      {text.length.toLocaleString()} / {MAX_CHARS.toLocaleString()}
+                    </span>
+                    <span className="kbd-hint" aria-hidden="true">
+                      <kbd>Ctrl</kbd> <kbd>Enter</kbd>
+                    </span>
+                  </>
+                )}
+                <button
+                  type="button"
+                  className="btn primary"
+                  onClick={scan}
+                  disabled={busy || empty}
+                  aria-describedby={hint ? 'check-hint' : undefined}
+                >
                   {running ? (
                     <>
                       <span className="spinner" aria-hidden="true" /> Checking…
@@ -383,6 +413,7 @@ export default function App() {
                 {error}
               </div>
             )}
+            {running && !result && <VerdictSkeleton />}
             {result && <VerdictCard result={result} canAskCloud={canAskCloud} busy={running} onSecondOpinion={secondOpinion} />}
             {steps && <Pipeline steps={steps} totalMs={result && !running ? result.totalMs : undefined} />}
             {result && <PrivacyPanel result={result} />}
@@ -391,6 +422,7 @@ export default function App() {
         </main>
 
         <aside className="side">
+          <StatsPanel entries={stats} scope={historyOk ? 'All saved checks' : 'This session'} />
           <HistoryPanel
             entries={history}
             ready={historyReady}

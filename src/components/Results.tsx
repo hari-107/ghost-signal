@@ -1,10 +1,11 @@
-import { useState, type ComponentType, type ReactNode, type SVGProps } from 'react';
+import { useState, type ComponentType, type SVGProps } from 'react';
 import type { Opinion, ScanResult, Step, StepId } from '../lib/ai';
 import { CATEGORY_LABELS, TACTIC_LABELS, type VerdictLabel } from '../lib/verdict';
 import { KIND_LABELS } from '../lib/redact';
 import { fmtMs } from '../lib/format';
 import {
   IconAlert,
+  IconArrowRight,
   IconCheck,
   IconCloud,
   IconLaptop,
@@ -26,6 +27,26 @@ const DEFAULT_LANE: Record<StepId, Lane> = {
   restore: 'device',
 };
 
+const ran = (s: Step) => s.status === 'running' || s.status === 'done' || s.status === 'error';
+const laneOf = (s: Step): Lane => s.where ?? DEFAULT_LANE[s.id];
+
+type TimelineItem = { kind: 'step'; step: Step; lane: Lane } | { kind: 'cross'; dir: 'out' | 'back'; key: string };
+
+/** One column of steps, with a marker wherever text actually moves between device and cloud. */
+function buildTimeline(steps: Step[]): TimelineItem[] {
+  const items: TimelineItem[] = [];
+  let prev: Lane | null = null;
+  for (const step of steps) {
+    const lane = laneOf(step);
+    if (ran(step)) {
+      if (prev && prev !== lane) items.push({ kind: 'cross', dir: lane === 'cloud' ? 'out' : 'back', key: `x-${step.id}` });
+      prev = lane;
+    }
+    items.push({ kind: 'step', step, lane });
+  }
+  return items;
+}
+
 function StepIcon({ status }: { status: Step['status'] }) {
   if (status === 'done') return <IconCheck width={13} height={13} />;
   if (status === 'error') return <span>!</span>;
@@ -34,49 +55,66 @@ function StepIcon({ status }: { status: Step['status'] }) {
 }
 
 export function Pipeline({ steps, totalMs }: { steps: Step[]; totalMs?: number }) {
+  const items = buildTimeline(steps);
+  const crossed = steps.some((s) => ran(s) && laneOf(s) === 'cloud');
+  const finished = steps.every((s) => s.status !== 'pending' && s.status !== 'running');
+
   return (
     <section className="card pipeline-card" aria-labelledby="steps-title">
       <div className="card-head">
         <h2 id="steps-title">How it was checked</h2>
         {totalMs != null && <span className="muted small tabular">Total {fmtMs(totalMs)}</span>}
       </div>
-      <div className="lanes-head" aria-hidden="true">
-        <span className="lane-label device">
-          <IconLaptop width={16} height={16} /> Your device
-        </span>
-        <span className="lane-label cloud">
-          <IconCloud width={16} height={16} /> Cloud
-        </span>
-      </div>
-      <ol className="lanes" aria-live="polite">
-        {steps.map((s) => {
-          const lane = s.where ?? DEFAULT_LANE[s.id];
-          const started = s.status !== 'pending';
-          return (
-            <li key={s.id} className={`lane-row ${lane}`}>
-              <div className={`step ${s.status}`}>
-                <span className="step-icon" aria-hidden="true">
-                  <StepIcon status={s.status} />
-                </span>
-                <div className="step-body">
-                  <div className="step-head">
-                    <span className="step-title">{s.title}</span>
-                    {s.ms != null && s.status !== 'running' && <span className="ms">{fmtMs(s.ms)}</span>}
-                  </div>
-                  <div className="step-tags">
-                    <span className={`where ${lane} sr-desktop`}>{lane === 'device' ? 'On device' : 'Cloud'}</span>
-                    {started && s.engine && <span className="engine">{s.engine}</span>}
-                  </div>
-                  {s.detail && <div className="step-detail">{s.detail}</div>}
+      <ol className="timeline" aria-live="polite">
+        {items.map((it) =>
+          it.kind === 'cross' ? (
+            <li key={it.key} className={`cross ${it.dir}`}>
+              <span className="cross-label">
+                {it.dir === 'out' ? (
+                  <>
+                    <IconCloud width={14} height={14} /> Redacted copy sent to the cloud
+                  </>
+                ) : (
+                  <>
+                    <IconLaptop width={14} height={14} /> Answer back on your device
+                  </>
+                )}
+              </span>
+            </li>
+          ) : (
+            <li key={it.step.id} className={`step ${it.step.status} ${ran(it.step) ? it.lane : 'idle'}`}>
+              <span className="step-icon" aria-hidden="true">
+                <StepIcon status={it.step.status} />
+              </span>
+              <div className="step-body">
+                <div className="step-head">
+                  <span className="step-title">{it.step.title}</span>
+                  {it.step.ms != null && it.step.status !== 'running' && <span className="ms">{fmtMs(it.step.ms)}</span>}
                 </div>
+                {ran(it.step) && (
+                  <div className="step-tags">
+                    <span className={`where ${it.lane}`}>
+                      {it.lane === 'device' ? <IconLaptop width={12} height={12} /> : <IconCloud width={12} height={12} />}
+                      {it.lane === 'device' ? 'On device' : 'Cloud'}
+                    </span>
+                    {it.step.engine && <span className="engine">{it.step.engine}</span>}
+                  </div>
+                )}
+                {it.step.detail && <div className="step-detail">{it.step.detail}</div>}
               </div>
             </li>
-          );
-        })}
+          ),
+        )}
       </ol>
-      <p className="lanes-foot">
-        <IconLock width={13} height={13} /> Only text with your personal details removed can cross into the cloud.
-      </p>
+      {finished && !crossed ? (
+        <p className="lanes-foot ok">
+          <IconLock width={13} height={13} /> Nothing crossed to the cloud. This whole check ran on your device.
+        </p>
+      ) : (
+        <p className="lanes-foot">
+          <IconLock width={13} height={13} /> Only text with your personal details removed can cross into the cloud.
+        </p>
+      )}
     </section>
   );
 }
@@ -107,6 +145,27 @@ function RiskRing({ risk, verdict }: { risk: number; verdict: VerdictLabel }) {
         risk
       </text>
     </svg>
+  );
+}
+
+/** Placeholder with the verdict card's shape, so the layout doesn't jump when the answer arrives. */
+export function VerdictSkeleton() {
+  return (
+    <section className="card verdict skeleton" aria-busy="true" aria-label="Checking the message">
+      <div className="verdict-band">
+        <span className="sk sk-icon" />
+        <div className="verdict-main">
+          <span className="sk sk-title" />
+          <span className="sk sk-pill" />
+        </div>
+        <span className="sk sk-ring" />
+      </div>
+      <div className="verdict-body">
+        <span className="sk sk-line" />
+        <span className="sk sk-line" />
+        <span className="sk sk-line short" />
+      </div>
+    </section>
   );
 }
 
@@ -395,50 +454,66 @@ export function PrivacyPanel({ result }: { result: ScanResult }) {
   );
 }
 
-interface HowItem {
-  icon: ReactNode;
-  title: string;
-  text: string;
-  tone: Lane;
-}
-
-const HOW: HowItem[] = [
-  {
-    icon: <IconLaptop />,
-    title: 'Checked on your device',
-    text: 'Gemini Nano runs inside Chrome, so most messages never leave your computer. It works offline too.',
-    tone: 'device',
-  },
-  {
-    icon: <IconScan />,
-    title: 'Personal details hidden',
-    text: 'Names, phone numbers, card and account numbers become placeholders before anything can reach the cloud.',
-    tone: 'device',
-  },
-  {
-    icon: <IconCloud />,
-    title: 'Cloud only when unsure',
-    text: 'Borderline messages get a second opinion from a larger Gemini model, and you see exactly what was sent.',
-    tone: 'cloud',
-  },
-];
-
+/** Home-page diagram: the same device/cloud split the pipeline shows after a check. */
 export function HowItWorks() {
   return (
-    <section className="how" aria-labelledby="how-title">
-      <h2 id="how-title" className="sr-only">
-        How GhostSignal keeps it private
-      </h2>
-      <ol className="how-grid">
-        {HOW.map((it, i) => (
-          <li key={it.title} className={`how-item ${it.tone}`}>
-            <span className="how-icon">{it.icon}</span>
-            <span className="how-step">Step {i + 1}</span>
-            <strong>{it.title}</strong>
-            <p>{it.text}</p>
-          </li>
-        ))}
-      </ol>
+    <section className="card flow-card" aria-labelledby="how-title">
+      <h2 id="how-title">How a check works</h2>
+      <div className="flow">
+        <div className="flow-zone device">
+          <div className="zone-head">
+            <IconLaptop width={16} height={16} /> Your device
+          </div>
+          <ol className="flow-steps">
+            <li>
+              <strong>Hide personal details</strong>
+              <span>
+                Names, numbers and cards become placeholders like <span className="token">[NAME_1]</span>.
+              </span>
+            </li>
+            <li>
+              <strong>First check with Gemini Nano</strong>
+              <span>Private and fast, and it works offline.</span>
+            </li>
+            <li>
+              <strong>Put your details back</strong>
+              <span>You see the answer with your real details, on this device.</span>
+            </li>
+          </ol>
+        </div>
+
+        <div className="flow-bridge" aria-hidden="true">
+          <span className="bridge out">
+            Redacted copy, only when needed <IconArrowRight width={15} height={15} />
+          </span>
+          <span className="bridge back">
+            <IconArrowRight width={15} height={15} className="flip" /> Verdict
+          </span>
+        </div>
+
+        <div className="flow-zone cloud">
+          <div className="zone-head">
+            <IconCloud width={16} height={16} /> Cloud
+          </div>
+          <ol className="flow-steps">
+            <li>
+              <strong>Second opinion from a larger Gemini</strong>
+              <span>For unclear or high-stakes messages.</span>
+            </li>
+            <li>
+              <strong>Fallback when there's no Gemini Nano</strong>
+              <span>Firebase AI Logic switches to cloud Gemini automatically.</span>
+            </li>
+          </ol>
+          <p className="zone-note">
+            <IconLock width={13} height={13} /> The cloud only ever sees the redacted copy.
+          </p>
+        </div>
+      </div>
+      <p className="sr-only">
+        Personal details are removed on your device first. The cloud is used only for second opinions, or when this device has no on-device AI, and it
+        only receives the redacted copy.
+      </p>
     </section>
   );
 }

@@ -23,12 +23,12 @@ export const SAMPLES: Sample[] = [
   },
   {
     id: 'invoice',
-    label: 'Changed bank details',
+    label: 'Bank details',
     text: 'Hi James,\n\nPlease note our banking details have changed following our annual audit. Kindly use the new account below for invoice INV-20931, due Friday:\n\nIBAN GB33 BUKB 2020 1555 5555 55\n\nKind regards,\nMartin Hale\nAccounts, Northline Supplies',
   },
   {
     id: 'lease',
-    label: 'Pressure to sign',
+    label: 'Rent deposit',
     text: "Hey, we've got three other people interested in the flat so I need a decision tonight. Just sign the standard form I sent and transfer the £1,200 holding deposit. Honestly no need for a lawyer, everyone signs the same thing. If you wait until tomorrow I can't guarantee it.",
   },
   {
@@ -38,7 +38,7 @@ export const SAMPLES: Sample[] = [
   },
   {
     id: 'safe',
-    label: 'Ordinary message',
+    label: 'Normal text',
     text: 'Hey! Running about 10 mins late, traffic on the bridge is awful. Grab us a table by the window if you can? See you soon - Priya',
   },
 ];

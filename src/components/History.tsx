@@ -45,7 +45,12 @@ export function HistoryPanel({ entries, ready, failed, onDelete, onClear }: Prop
           ))}
       </div>
       <p className="muted small">Only redacted text is saved, synced with Firestore and kept offline.</p>
-      {failed && <p className="empty">History is unavailable right now. Checks still work.</p>}
+      {failed && (
+        <p className="empty">
+          <IconClock width={22} height={22} />
+          History can't be saved right now. Checks still work, and this session's totals are shown above.
+        </p>
+      )}
       {!failed && ready && entries.length === 0 && (
         <p className="empty">
           <IconClock width={22} height={22} />

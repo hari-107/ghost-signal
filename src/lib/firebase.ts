@@ -18,10 +18,10 @@ export const firebaseConfig = {
 
 export const app = initializeApp(firebaseConfig);
 
-// App Check is required by Firebase AI Logic. In development (or when a debug token is
-// supplied for judging) the SDK uses a debug token instead of reCAPTCHA.
+// App Check is required by Firebase AI Logic. Only the local dev server uses a debug token;
+// production builds always use reCAPTCHA, so a token in .env.local can never ship to the public site.
 const debugToken: string | undefined = env.VITE_APPCHECK_DEBUG_TOKEN || undefined;
-if (env.DEV || debugToken) {
+if (env.DEV) {
   (self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN?: string | boolean }).FIREBASE_APPCHECK_DEBUG_TOKEN = debugToken ?? true;
 }
 const siteKey: string = env.VITE_RECAPTCHA_SITE_KEY ?? '';
