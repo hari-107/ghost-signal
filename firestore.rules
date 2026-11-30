@@ -1,0 +1,23 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Each user can only see their own scan history. Only redacted text is ever stored.
+    match /users/{uid}/scans/{scanId} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid && validScan(request.resource.data);
+    }
+
+    function validScan(d) {
+      return d.keys().hasOnly(['createdAt', 'verdict', 'risk', 'summary', 'tactics', 'redactedText', 'route', 'sentChars', 'withheld'])
+        && d.createdAt is timestamp
+        && d.verdict in ['safe', 'suspicious', 'scam']
+        && d.risk is int && d.risk >= 0 && d.risk <= 100
+        && d.summary is string && d.summary.size() <= 600
+        && d.tactics is list && d.tactics.size() <= 12
+        && d.redactedText is string && d.redactedText.size() <= 4000
+        && d.route is map
+        && d.sentChars is int && d.sentChars >= 0
+        && d.withheld is int && d.withheld >= 0;
+    }
+  }
+}

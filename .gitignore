@@ -1,0 +1,12 @@
+node_modules
+dist
+.env.local
+.env.*.local
+.firebase
+*.log
+.DS_Store
+
+# Local Firebase project binding (copy .firebaserc.example to .firebaserc)
+.firebaserc
+# Generated voiceover clips (regenerate with scripts/make_voiceover.py)
+demo/voiceover/

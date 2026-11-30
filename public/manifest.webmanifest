@@ -1,0 +1,10 @@
+{
+  "name": "GhostSignal",
+  "short_name": "GhostSignal",
+  "description": "Private scam and manipulation detector with on-device AI.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0d1117",
+  "theme_color": "#0d1117",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

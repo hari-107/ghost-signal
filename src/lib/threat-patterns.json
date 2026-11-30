@@ -1,0 +1,122 @@
+[
+  {
+    "id": "urgency",
+    "label": "Deadline pressure",
+    "tactic": "urgency",
+    "pattern": "\\b(?:within|in the next)\\s+\\d+\\s*(?:h|hrs?|hours?|minutes?|mins?|days?)\\b|\\b(?:immediately|urgent(?:ly)?|act now|right away|asap|today only|expires? (?:today|tonight|soon)|final (?:notice|warning|reminder)|last chance|before midnight|(?:need|want) (?:a decision|an answer|it|the money|this|payment) (?:today|tonight|now|by tonight))\\b",
+    "flags": "i",
+    "weight": 15
+  },
+  {
+    "id": "threat",
+    "label": "Threat of loss or punishment",
+    "tactic": "fear",
+    "pattern": "\\b(?:suspend(?:ed)?|locked|deactivat(?:e|ed)|terminat(?:e|ed)|legal action|arrest(?:ed)?|warrant|penalt(?:y|ies)|returned to (?:the )?sender|will be (?:closed|blocked|deleted|cancelled|canceled)|permanent(?:ly)? (?:suspended|closed|banned))\\b",
+    "flags": "i",
+    "weight": 15
+  },
+  {
+    "id": "secrecy",
+    "label": "Asks you to keep it secret",
+    "tactic": "secrecy",
+    "pattern": "\\b(?:don'?t tell|do not tell|keep (?:this|it) (?:between us|secret|quiet|confidential)|between you and me|don'?t mention)\\b",
+    "flags": "i",
+    "weight": 20
+  },
+  {
+    "id": "payment-method",
+    "label": "Hard-to-reverse payment method",
+    "tactic": "unusual_payment",
+    "pattern": "\\b(?:gift ?cards?|itunes cards?|google play cards?|steam cards?|apple cards?|bitcoin|btc|usdt|ethereum|crypto(?:currency)?|wire transfer|western union|moneygram|zelle|cash ?app|bank transfer to (?:a|this|the following) (?:new )?account)\\b",
+    "flags": "i",
+    "weight": 20
+  },
+  {
+    "id": "credentials",
+    "label": "Asks for a code or password",
+    "tactic": "credential_request",
+    "pattern": "\\b(?:verification code|one[- ]time (?:pass)?code|otp|\\d[- ]digit code|pin(?: number)?|password|passcode|login details|security questions?|reply with the code)\\b",
+    "flags": "i",
+    "weight": 20
+  },
+  {
+    "id": "account-change",
+    "label": "Changed bank details",
+    "tactic": "account_change",
+    "pattern": "\\b(?:new|updated|changed|different) (?:bank(?:ing)? details|bank account|account details|payment details|iban|remittance details)\\b|\\bbank(?:ing)? details have (?:changed|been updated)\\b",
+    "flags": "i",
+    "weight": 25
+  },
+  {
+    "id": "new-number",
+    "label": "Claims a new phone number",
+    "tactic": "impersonation",
+    "pattern": "\\b(?:new (?:phone )?number|my phone (?:broke|is broken|died|got stolen)|lost my phone|this is my new)\\b",
+    "flags": "i",
+    "weight": 20
+  },
+  {
+    "id": "too-good",
+    "label": "Too good to be true",
+    "tactic": "too_good_to_be_true",
+    "pattern": "\\b(?:you(?:'ve| have) won|winner|claim your (?:prize|reward|refund)|guaranteed (?:returns?|profits?|income)|risk[- ]free|double your|no interview|no experience (?:needed|required)|earn \\$?\\d[\\d,]*.{0,12}(?:per|a|/) ?(?:day|hour|hr|week))\\b",
+    "flags": "i",
+    "weight": 20
+  },
+  {
+    "id": "small-fee",
+    "label": "Small unexpected fee",
+    "tactic": "unusual_payment",
+    "pattern": "\\b(?:unpaid|outstanding|pending|redelivery|customs|shipping|handling|release|processing) (?:fee|charge|payment|duty)\\b|\\b(?:pay|settle) (?:a |the )?(?:small )?(?:fee|charge)\\b",
+    "flags": "i",
+    "weight": 20
+  },
+  {
+    "id": "authority",
+    "label": "Claims to be an authority",
+    "tactic": "authority",
+    "pattern": "\\b(?:irs|hmrc|tax office|social security administration|police|federal agent|fraud (?:team|department|prevention)|security (?:team|department)|customs (?:office|department)|court summons)\\b",
+    "flags": "i",
+    "weight": 10
+  },
+  {
+    "id": "off-platform",
+    "label": "Moves you to a private chat app",
+    "tactic": "off_platform",
+    "pattern": "\\b(?:(?:whatsapp|telegram|signal) (?:me|@)|message me on (?:whatsapp|telegram|signal)|add me on (?:whatsapp|telegram)|text me at|contact (?:me|us) on telegram)\\b",
+    "flags": "i",
+    "weight": 15
+  },
+  {
+    "id": "remote-access",
+    "label": "Asks for remote access",
+    "tactic": "remote_access",
+    "pattern": "\\b(?:anydesk|teamviewer|quick ?support|remote access|screen ?share|download (?:this|the) app to (?:fix|secure|protect))\\b",
+    "flags": "i",
+    "weight": 25
+  },
+  {
+    "id": "signing-pressure",
+    "label": "Pressure to sign or commit",
+    "tactic": "scarcity",
+    "pattern": "\\b(?:sign (?:here|now|today|tonight)|no need (?:for|to have) a lawyer|standard form|everyone else (?:has|already)|price (?:goes|will go) up|only \\d+ (?:left|spots?|units?)|can'?t guarantee)\\b",
+    "flags": "i",
+    "weight": 15
+  },
+  {
+    "id": "personal-data",
+    "label": "Asks for identity documents or data",
+    "tactic": "personal_data_request",
+    "pattern": "\\b(?:ssn|social security number|passport (?:number|scan|copy|photo)|driver'?s licen[cs]e (?:number|photo)|date of birth|mother'?s maiden name|card number|cvv|cvc|full name,? (?:and )?address)\\b",
+    "flags": "i",
+    "weight": 20
+  },
+  {
+    "id": "guilt",
+    "label": "Guilt or emotional leverage",
+    "tactic": "guilt",
+    "pattern": "\\b(?:after (?:everything|all) i(?:'ve| have) done|if you (?:really )?(?:loved|cared about) me|you(?:'re| are) the only one|i have no one else|you owe me|i(?:'m| am) begging you)\\b",
+    "flags": "i",
+    "weight": 15
+  }
+]

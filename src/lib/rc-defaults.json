@@ -1,0 +1,9 @@
+{
+  "threat_patterns_version": "builtin-2026.11",
+  "escalation_min_confidence": 0.75,
+  "escalation_risk_low": 35,
+  "escalation_risk_high": 70,
+  "cloud_triage_model": "gemini-3.5-flash-lite",
+  "cloud_expert_model": "gemini-3.6-flash",
+  "max_on_device_chars": 4000
+}
